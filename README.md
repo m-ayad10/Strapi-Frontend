@@ -1,73 +1,64 @@
-# React + TypeScript + Vite
+# Strapi Travel Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This is the React frontend for the Strapi Travel application. It allows managing travel packages, tenant details, and homepage components (Testimonials, FAQs).
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- [Node.js](https://nodejs.org/) (v18 or higher recommended)
+- [npm](https://www.npmjs.com/)
+- A running instance of the Strapi Backend/API.
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1.  **Install Dependencies**
 
-## Expanding the ESLint configuration
+    ```bash
+    npm install
+    ```
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+2.  **Environment Configuration**
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+    Copy the example environment file to create your local `.env` file:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+    ```bash
+    cp .env.examples .env
+    # OR on Windows Command Prompt
+    copy .env.examples .env
+    ```
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+    Open `.env` and verify the configuration:
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+    ```env
+    VITE_API_URL=http://localhost:3000   # URL of your Backend Proxy/API
+    VITE_STRAPI_URL=http://localhost:1337 # URL of your Strapi CMS
+    ```
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+    Change these values if your backend serves are running on different ports or hosts.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Running the Application
+
+1.  **Start the Backend**
+
+    Ensure your Strapi CMS and Node.js backend proxy are running.
+
+2.  **Start the Frontend**
+
+    Run the development server:
+
+    ```bash
+    npm run dev
+    ```
+
+3.  **Access the Application**
+
+    Open your browser and navigate to the URL shown in the terminal (usually `http://localhost:5173`).
+
+## Features
+
+- **Manage Page**: Manage tenant details (`/manage`).
+    - **Detail Tab**: Update site title, colors, and banner.
+    - **Packages Tab**: Add, edit, and delete travel packages.
+    - **Components Tab**: Manage "Testimonials" and "FAQs" sections.
+        - Add sections if missing.
+        - Add/Edit/Delete individual items.
+        - Remove sections completely.
