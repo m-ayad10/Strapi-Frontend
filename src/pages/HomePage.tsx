@@ -1,0 +1,55 @@
+import { useState } from "react";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { HeroSection } from "@/components/home/HeroSection";
+import { PackagesGrid } from "@/components/packages/PackagesGrid";
+import { useTravel } from "@/context/TravelContext";
+import type { TravelPackage } from "@/types";
+
+export function HomePage() {
+    const { tenantData, loading } = useTravel();
+    const [searchQuery, setSearchQuery] = useState<string>('');
+
+    const filteredPackages = tenantData?.packages?.filter((pkg: TravelPackage) =>
+        pkg.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        pkg.description.toLowerCase().includes(searchQuery.toLowerCase())
+    ) || [];
+
+    return (
+        <div className="flex min-h-screen flex-col font-sans transition-colors duration-300">
+            <Navbar
+                title={tenantData?.title}
+                color={tenantData?.color}
+                backgroundColor={tenantData?.backgroundColor}
+                isLoading={loading}
+            />
+
+            <main className="flex-1">
+                <HeroSection
+                    banner={tenantData?.banner}
+                    color={tenantData?.color}
+                    backgroundColor={tenantData?.backgroundColor}
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    isLoading={loading}
+                />
+
+                <div className="container mx-auto px-4 py-16 sm:px-6 lg:px-8">
+                    <PackagesGrid
+                        packages={filteredPackages}
+                        isLoading={loading}
+                        color={tenantData?.color}
+                        backgroundColor={tenantData?.backgroundColor}
+                    />
+                </div>
+            </main>
+
+            <Footer
+                title={tenantData?.title}
+                color={tenantData?.backgroundColor}
+                backgroundColor={tenantData?.color}
+                isLoading={loading}
+            />
+        </div>
+    );
+}
