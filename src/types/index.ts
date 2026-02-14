@@ -1,39 +1,6 @@
-export interface ImageFormat {
-    name: string;
-    hash: string;
-    ext: string;
-    mime: string;
-    path: string | null;
-    width: number;
-    height: number;
-    size: number;
-    url: string;
-}
-
-export interface Image {
+export interface Media {
     id: number;
-    documentId: string;
-    name: string;
-    alternativeText: string | null;
-    caption: string | null;
-    width: number;
-    height: number;
-    formats: {
-        thumbnail: ImageFormat;
-        small?: ImageFormat;
-        medium?: ImageFormat;
-        large?: ImageFormat;
-    };
-    hash: string;
-    ext: string;
-    mime: string;
-    size: number;
     url: string;
-    previewUrl: string | null;
-    provider: string;
-    provider_metadata: string | null;
-    createdAt: string;
-    updatedAt: string;
 }
 
 export interface TestimonialItem {
@@ -41,7 +8,7 @@ export interface TestimonialItem {
     name: string;
     role: string;
     quote: string;
-    image: Image | null;
+    image: Media | null;
 }
 
 export interface FaqItem {
@@ -72,7 +39,7 @@ export interface TravelPackage {
     name: string;
     price: number;
     description: string;
-    image: string;
+    image: Media | null;
     createdAt?: string;
     updatedAt?: string;
 }
@@ -82,7 +49,7 @@ export interface TenantData {
     title: string;
     color: string;
     backgroundColor: string;
-    banner: string;
+    banner: Media | null;
     packages: TravelPackage[];
     sections: Section[];
 }

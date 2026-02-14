@@ -2,11 +2,13 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { TravelProvider, useTravel } from '@/context/TravelContext';
 import { HomePage } from '@/pages/HomePage';
 import { ManagePage } from '@/pages/ManagePage';
+import { Toaster } from 'sonner';
 
 function App() {
   return (
     <TravelProvider>
       <GlobalStyles />
+      <Toaster position="top-center" duration={1400} />
       <Router>
         <Routes>
           <Route path="/" element={<HomePage />} />

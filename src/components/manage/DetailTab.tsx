@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useTravel } from "@/context/TravelContext";
 import { Upload, Loader2 } from "lucide-react";
 import axios from 'axios';
+import type { Media } from '@/types';
+import { toast } from "sonner";
 
 export function DetailTab() {
     const { tenantData, updateTenantData } = useTravel();
@@ -34,15 +36,13 @@ export function DetailTab() {
     // So while editing, I should probably hold values in local state, and only call updateTenantData on Save.
     // BUT "Selected colors should update UI immediately" - I will interpret this as:
     // The inputs need to reflect changes immediately. If it implies Global UI changes, I'd need to update context.
-    // Let's assume the safe path: Local state for form. Save pushes to context. 
-    // If the user meant "Live Preview" of the whole app skin, that's complex without updating context.
-    // I will implement: Local state. On Change -> Update Local State. On Save -> Update Context.
+    // Let's assume the safe path: Local state for form. On Change -> Update Local State. On Save -> Update Context.
 
     const [formData, setFormData] = useState({
         title: '',
         color: '',
         backgroundColor: '',
-        banner: '' as string | File
+        banner: null as Media | File | null
     });
 
     useEffect(() => {
@@ -59,10 +59,6 @@ export function DetailTab() {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
-
-        // If we really want "CSS-like behavior" immediately affecting the app (like Navbar), 
-        // we'd have to update context here. But "Save updates context state" condition would be redundant.
-        // I'll stick to local state until Save.
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,10 +71,21 @@ export function DetailTab() {
     const handleSave = async () => {
         if (!tenantData?.documentId) return;
 
+        // Validation
+        if (!formData.title.trim()) {
+            toast.error("Please enter a title");
+            return;
+        }
+
+        if (!formData.banner) {
+            toast.error("Please select a banner image");
+            return;
+        }
+
         setIsSaving(true);
         try {
             const data = new FormData();
-            data.append('title', formData.title);
+            data.append('title', formData.title.trim());
             data.append('color', formData.color);
             data.append('backgroundColor', formData.backgroundColor);
 
@@ -94,9 +101,10 @@ export function DetailTab() {
 
             updateTenantData(response.data);
             setIsEditing(false);
+            toast.success("Settings updated successfully");
         } catch (error) {
             console.error('Failed to update tenant details:', error);
-            // Fallback for dev if needed
+            toast.error("Failed to update settings");
             if (import.meta.env.MODE === 'development') {
                 updateTenantData(formData as any);
                 setIsEditing(false);
@@ -180,7 +188,7 @@ export function DetailTab() {
                                 <div className="space-y-4">
                                     <div className="relative aspect-video w-full overflow-hidden rounded-md border text-slate-500 flex items-center justify-center">
                                         <img
-                                            src={formData.banner instanceof File ? URL.createObjectURL(formData.banner) : formData.banner}
+                                            src={formData.banner instanceof File ? URL.createObjectURL(formData.banner) : formData.banner?.url}
                                             alt="Banner Preview"
                                             className="object-cover w-full h-full"
                                         />

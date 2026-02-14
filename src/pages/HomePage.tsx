@@ -3,6 +3,8 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/home/HeroSection";
 import { PackagesGrid } from "@/components/packages/PackagesGrid";
+import { TestimonialsSection } from "@/components/home/TestimonialsSection";
+import { FaqSection } from "@/components/home/FaqSection";
 import { useTravel } from "@/context/TravelContext";
 import type { TravelPackage } from "@/types";
 
@@ -42,6 +44,31 @@ export function HomePage() {
                         backgroundColor={tenantData?.backgroundColor}
                     />
                 </div>
+
+                {/* Dynamic Sections */}
+                {tenantData?.sections?.map((section) => {
+                    if (section.__component === "sections.testominal") {
+                        return (
+                            <TestimonialsSection
+                                key={section.id}
+                                data={section}
+                                color={tenantData.color}
+                                backgroundColor={tenantData.backgroundColor}
+                            />
+                        );
+                    }
+                    if (section.__component === "sections.faq") {
+                        return (
+                            <FaqSection
+                                key={section.id}
+                                data={section}
+                                color={tenantData.color}
+                                backgroundColor={tenantData.backgroundColor}
+                            />
+                        );
+                    }
+                    return null;
+                })}
             </main>
 
             <Footer

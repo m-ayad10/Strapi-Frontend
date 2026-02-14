@@ -40,7 +40,6 @@ export function PackagesTab() {
         if (!id) return;
 
         setDeletingId(id);
-        const currentPackage = packageToDelete;
         setPackageToDelete(null); // Close modal
 
         try {
@@ -73,7 +72,7 @@ export function PackagesTab() {
                     <Card key={pkg.documentId || pkg.id} className="overflow-hidden flex flex-col">
                         <div className="aspect-4/3 w-full overflow-hidden">
                             <img
-                                src={pkg.image}
+                                src={pkg.image?.url}
                                 alt={pkg.name}
                                 className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                             />

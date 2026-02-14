@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FlightSearch } from "./FlightSearch";
 
 interface HeroSectionProps {
-    banner?: string;
+    banner?: { url: string };
     color?: string;
     backgroundColor?: string;
     isLoading?: boolean;
@@ -36,7 +36,7 @@ export function HeroSection({
             <div
                 className="relative h-[500px] w-full bg-slate-900 bg-cover bg-center transition-all duration-500"
                 style={{
-                    backgroundImage: `url("${banner || 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05'}")`
+                    backgroundImage: `url("${banner?.url || 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05'}")`
                 }}
             >
                 <div className="absolute inset-0 bg-black/40" />

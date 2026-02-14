@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Trash2, Edit2, Save, Loader2 } from "lucide-react";
 import type { FaqSection } from '@/types';
+import { useTravel } from '@/context/TravelContext';
+import { toast } from "sonner";
 
 
 interface Faq {
@@ -20,20 +22,25 @@ interface FaqsComponentProps {
 }
 
 export function FaqsComponent({ initialData, onDelete }: FaqsComponentProps) {
+    const { replaceFaqSection, deleteSection } = useTravel();
     const [title, setTitle] = useState("Frequently Asked Questions");
     const [faqs, setFaqs] = useState<Faq[]>([]);
-    const [isEditing, setIsEditing] = useState(false);
+    const [isEditing, setIsEditing] = useState(!initialData);
     const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         if (initialData) {
             setTitle(initialData.title);
             const formattedFaqs: Faq[] = initialData.faqs.map(f => ({
                 id: f.id,
-                question: f.questions, // Note: API returns 'questions' (plural) as per user provided log
-                answer: f.answers      // Note: API returns 'answers' (plural) as per user provided log
+                question: f.questions,
+                answer: f.answers
             }));
             setFaqs(formattedFaqs);
+            setIsEditing(false);
+        } else {
+            setIsEditing(true);
         }
     }, [initialData]);
 
@@ -59,11 +66,59 @@ export function FaqsComponent({ initialData, onDelete }: FaqsComponentProps) {
     };
 
     const handleSave = async () => {
+        // Validation
+        if (!title.trim()) {
+            toast.error("Please enter a section title");
+            return;
+        }
+
+        if (faqs.length === 0) {
+            toast.error("Please add at least one FAQ");
+            return;
+        }
+
+        const invalidFaq = faqs.find(f => !f.question.trim() || !f.answer.trim());
+        if (invalidFaq) {
+            toast.error("Please fill in all FAQ questions and answers");
+            return;
+        }
+
         setIsSaving(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        setIsSaving(false);
-        setIsEditing(false);
+        try {
+            const payload = {
+                title: title.trim(),
+                faqs: faqs.map(f => ({
+                    questions: f.question.trim(),
+                    answers: f.answer.trim()
+                }))
+            };
+            await replaceFaqSection(payload);
+            setIsEditing(false);
+            toast.success("FAQs updated successfully");
+        } catch (err) {
+            console.error(err);
+            toast.error("Failed to update FAQs");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!initialData) {
+            if (onDelete) onDelete();
+            return;
+        }
+
+        if (!confirm('Are you sure you want to delete this section?')) return;
+
+        setIsDeleting(true);
+        try {
+            await deleteSection('faq');
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsDeleting(false);
+        }
     };
 
     return (
@@ -80,13 +135,17 @@ export function FaqsComponent({ initialData, onDelete }: FaqsComponentProps) {
                     />
                 </div>
                 <div className="flex items-center gap-2">
-                    {onDelete && (
-                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={onDelete}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    )}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                        onClick={handleDelete}
+                        disabled={isDeleting}
+                    >
+                        {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                    </Button>
                     {isEditing ? (
-                        <Button onClick={handleSave} disabled={isSaving} size="sm" className="gap-2">
+                        <Button onClick={handleSave} disabled={isSaving || faqs.length === 0} size="sm" className="gap-2">
                             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             Save
                         </Button>

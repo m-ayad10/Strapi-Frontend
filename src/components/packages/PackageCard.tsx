@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 
 interface PackageCardProps {
     title: string;
-    image: string;
+    image: { url: string } | null;
     price: number;
     description: string;
     color?: string;
@@ -28,7 +28,7 @@ export function PackageCard({ title, image, price, description, color, backgroun
         >
             <div className="aspect-video w-full overflow-hidden">
                 <img
-                    src={image}
+                    src={image?.url}
                     alt={title}
                     className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                     loading="lazy"

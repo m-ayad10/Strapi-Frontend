@@ -6,13 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Trash2, Edit2, Save, Loader2, Upload } from "lucide-react";
 import type { TestimonialSection } from '@/types';
+import { useTravel } from '@/context/TravelContext';
+import { toast } from "sonner";
 
 interface Testimonial {
     id: number | string;
     name: string;
     role: string;
     quote: string;
-    image: File | string | null;
+    image: File | number | null;
+    imageUrl?: string;
 }
 
 interface TestimonialsComponentProps {
@@ -21,10 +24,12 @@ interface TestimonialsComponentProps {
 }
 
 export function TestimonialsComponent({ initialData, onDelete }: TestimonialsComponentProps) {
+    const { replaceTestimonialSection, deleteSection } = useTravel();
     const [title, setTitle] = useState("What Our Clients Say");
     const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-    const [isEditing, setIsEditing] = useState(false);
+    const [isEditing, setIsEditing] = useState(!initialData);
     const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         if (initialData) {
@@ -34,9 +39,13 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
                 name: t.name,
                 role: t.role,
                 quote: t.quote,
-                image: t.image?.url ? `${import.meta.env.VITE_STRAPI_URL}${t.image.url}` : null
+                image: t.image?.id || null,
+                imageUrl: t.image?.url ? `${t.image.url}` : undefined
             }));
             setTestimonials(formattedTestimonials);
+            setIsEditing(false);
+        } else {
+            setIsEditing(true);
         }
     }, [initialData]);
 
@@ -57,26 +66,91 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
         setTestimonials(testimonials.filter(t => t.id !== id));
     };
 
-    const handleUpdateTestimonial = (id: number | string, field: keyof Testimonial, value: any) => {
-        setTestimonials(testimonials.map(t =>
+    const updateField = (id: number | string, field: keyof Testimonial, value: any) => {
+        setTestimonials(prev => prev.map(t =>
             t.id === id ? { ...t, [field]: value } : t
         ));
     };
 
     const handleImageChange = (id: number | string, file: File | undefined) => {
         if (file) {
-            handleUpdateTestimonial(id, 'image', file);
+            updateField(id, 'image', file);
+            updateField(id, 'imageUrl', URL.createObjectURL(file));
         }
     };
 
     const handleSave = async () => {
+        // Validation
+        if (!title.trim()) {
+            toast.error("Please enter a section title");
+            return;
+        }
+
+        if (testimonials.length === 0) {
+            toast.error("Please add at least one testimonial");
+            return;
+        }
+
+        const invalidTestimonial = testimonials.find(t =>
+            !t.name.trim() || !t.role.trim() || !t.quote.trim() || !t.image
+        );
+
+        if (invalidTestimonial) {
+            toast.error("Please fill in all testimonial fields and ensure each has an image");
+            return;
+        }
+
         setIsSaving(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        setIsSaving(false);
-        setIsEditing(false);
+        try {
+            const formData = new FormData();
+            formData.append('title', title.trim());
+
+            const testimonialData = testimonials.map(t => {
+                const isNewImage = t.image instanceof File;
+                return {
+                    name: t.name.trim(),
+                    role: t.role.trim(),
+                    quote: t.quote.trim(),
+                    image: isNewImage ? null : t.image
+                };
+            });
+
+            formData.append('testimonials', JSON.stringify(testimonialData));
+
+            testimonials.forEach(t => {
+                if (t.image instanceof File) {
+                    formData.append('images', t.image);
+                }
+            });
+
+            await replaceTestimonialSection(formData);
+            setIsEditing(false);
+            toast.success("Testimonials updated successfully");
+        } catch (err) {
+            console.error(err);
+            toast.error("Failed to update testimonials");
+        } finally {
+            setIsSaving(false);
+        }
     };
 
+    const handleDelete = async () => {
+        if (!initialData) {
+            if (onDelete) onDelete();
+            return;
+        }
+
+        if (!confirm('Are you sure you want to delete this section?')) return;
+
+        setIsDeleting(true);
+        try {
+            await deleteSection('testimonial');
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsDeleting(false);
+        }
+    };
     return (
         <Card className="rounded-xl shadow-sm border-slate-200">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
@@ -91,13 +165,17 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
                     />
                 </div>
                 <div className="flex items-center gap-2">
-                    {onDelete && (
-                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={onDelete}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    )}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                        onClick={handleDelete}
+                        disabled={isDeleting}
+                    >
+                        {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                    </Button>
                     {isEditing ? (
-                        <Button onClick={handleSave} disabled={isSaving} size="sm" className="gap-2">
+                        <Button onClick={handleSave} disabled={isSaving || testimonials.length === 0} size="sm" className="gap-2">
                             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             Save
                         </Button>
@@ -128,9 +206,9 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
                             <CardContent className="p-4 space-y-4">
                                 <div className="flex items-center gap-4">
                                     <div className="relative shrink-0 w-16 h-16 rounded-full bg-slate-200 overflow-hidden border">
-                                        {testimonial.image ? (
+                                        {testimonial.imageUrl ? (
                                             <img
-                                                src={typeof testimonial.image === 'string' ? testimonial.image : URL.createObjectURL(testimonial.image)}
+                                                src={testimonial.imageUrl}
                                                 alt={testimonial.name}
                                                 className="w-full h-full object-cover"
                                             />
@@ -153,7 +231,7 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
                                             <Label className="sr-only">Name</Label>
                                             <Input
                                                 value={testimonial.name}
-                                                onChange={(e) => handleUpdateTestimonial(testimonial.id, 'name', e.target.value)}
+                                                onChange={(e) => updateField(testimonial.id, 'name', e.target.value)}
                                                 disabled={!isEditing}
                                                 placeholder="Client Name"
                                                 className="h-8 text-sm font-medium"
@@ -163,7 +241,7 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
                                             <Label className="sr-only">Role</Label>
                                             <Input
                                                 value={testimonial.role}
-                                                onChange={(e) => handleUpdateTestimonial(testimonial.id, 'role', e.target.value)}
+                                                onChange={(e) => updateField(testimonial.id, 'role', e.target.value)}
                                                 disabled={!isEditing}
                                                 placeholder="Role / Job Title"
                                                 className="h-8 text-xs text-muted-foreground"
@@ -175,7 +253,7 @@ export function TestimonialsComponent({ initialData, onDelete }: TestimonialsCom
                                     <Label className="sr-only">Quote</Label>
                                     <Textarea
                                         value={testimonial.quote}
-                                        onChange={(e) => handleUpdateTestimonial(testimonial.id, 'quote', e.target.value)}
+                                        onChange={(e) => updateField(testimonial.id, 'quote', e.target.value)}
                                         disabled={!isEditing}
                                         placeholder="Testimonial quote..."
                                         className="min-h-[100px] max-h-[100px] overflow-y-auto text-sm resize-none bg-white"

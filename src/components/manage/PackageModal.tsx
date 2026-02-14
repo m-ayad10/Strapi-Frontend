@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import type { TravelPackage } from "@/types";
 import { useTravel } from "@/context/TravelContext";
+import { toast } from "sonner";
 
 interface PackageModalProps {
     isOpen: boolean;
@@ -35,7 +36,7 @@ export function PackageModal({ isOpen, onClose, editingPackage }: PackageModalPr
                 description: editingPackage.description,
                 image: null
             });
-            setPreviewImage(editingPackage.image);
+            setPreviewImage(editingPackage.image?.url || '');
         } else {
             setFormData({
                 name: '',
@@ -61,17 +62,40 @@ export function PackageModal({ isOpen, onClose, editingPackage }: PackageModalPr
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        // Validation
+        if (!formData.name.trim()) {
+            toast.error("Please enter a package name");
+            return;
+        }
+
+        const priceNum = Number(formData.price);
+        if (isNaN(priceNum) || priceNum <= 0) {
+            toast.error("Please enter a valid price greater than 0");
+            return;
+        }
+
+        if (!formData.description.trim()) {
+            toast.error("Please enter a description");
+            return;
+        }
+
+        if (!editingPackage && !formData.image) {
+            toast.error("Please select an image for the package");
+            return;
+        }
+
         setIsLoading(true);
 
         try {
             const data = new FormData();
-            data.append('name', formData.name);
-            data.append('price', formData.price); // Sending as string, backend parses? prompt says "price is number" in POST Swedish desc.
+            data.append('name', formData.name.trim());
+            data.append('price', priceNum.toString()); // Sending as string, backend parses? prompt says "price is number" in POST Swedish desc.
             // Requirement says: "price is number" for Sweden post. 
             // FormData usually sends strings. If backend expects a real JSON number in a mixed body, that's different.
             // But user says: "send name, description, price is number, detail as tenantData.documentId, image as file."
             // I'll append the string representation.
-            data.append('description', formData.description);
+            data.append('description', formData.description.trim());
 
             if (formData.image) {
                 data.append('image', formData.image);
@@ -91,16 +115,19 @@ export function PackageModal({ isOpen, onClose, editingPackage }: PackageModalPr
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
                 updatePackage(response.data);
+                toast.success("Package updated successfully");
             } else {
                 // Create: POST http://localhost:3000/packages
                 response = await axios.post(`${import.meta.env.VITE_API_URL}/packages`, data, {
                     headers: { 'Content-Type': 'multipart/form-data' }
                 });
                 addPackage(response.data);
+                toast.success("Package created successfully");
             }
             onClose();
         } catch (error) {
             console.error('Error saving package:', error);
+            toast.error("Failed to save package");
             // Manual fallback if server fails in dev
             if (import.meta.env.MODE === 'development') {
                 const mockPkg: TravelPackage = {
@@ -109,7 +136,7 @@ export function PackageModal({ isOpen, onClose, editingPackage }: PackageModalPr
                     name: formData.name,
                     price: Number(formData.price),
                     description: formData.description,
-                    image: previewImage || 'https://via.placeholder.com/600'
+                    image: { id: 0, url: previewImage || 'https://via.placeholder.com/600' }
                 };
                 if (editingPackage) updatePackage(mockPkg);
                 else addPackage(mockPkg);
